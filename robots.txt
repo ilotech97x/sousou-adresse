@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sousou.ilo-tech.com/sitemap.xml
