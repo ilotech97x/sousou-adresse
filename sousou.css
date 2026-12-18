@@ -608,3 +608,11 @@ html[data-contraste] .btn-sec{border-width:2px}
 .confiance .deux-l{display:grid;gap:14px;margin-top:14px}.confiance h3{font-size:16px;margin:0 0 6px}.confiance ul{margin:0;padding-left:20px;display:grid;gap:4px}
 #accueil9{display:grid;gap:14px;margin:14px 0}
 @media (min-width:760px){.confiance .deux-l{grid-template-columns:1fr 1fr}}
+
+/* Sousou mobile clair 18/12 : parcours visible, aucun débordement, cibles tactiles */
+html,body{overflow-x:hidden}
+.hero-exemple{max-width:560px;margin:14px auto 0;padding:12px 14px;border:1px solid var(--ligne);border-radius:16px;background:var(--surface);line-height:1.45}
+.actions-h .btn{min-height:52px;justify-content:center;text-align:center}
+.rejoindre-f input{min-height:52px;font-size:16px}
+.wa-flottant{bottom:calc(84px + env(safe-area-inset-bottom))!important;min-height:48px;display:inline-flex;align-items:center}
+@media(max-width:380px){.wa-flottant{right:12px!important;padding:10px 14px!important}.hero-s h1{font-size:32px}}
