@@ -1,8 +1,7 @@
 // Sousou freemium (sousou10.sql) : carte « Mon abonnement » dans le profil. Caché tant que sou_version() < 10.
 // Le verrou des limites (membres, tontines) est posé en SQL (sou_trg_freemium*) : l'erreur remonte dans le toast existant.
 (() => {
-  let pret = null;
-  const actif = () => pret || (pret = q(sb.rpc('sou_version')).then(v => Number(v) >= 10, () => false));
+  const actif = uneFois(() => q(sb.rpc('sou_version')).then(v => Number(v) >= 10), false);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   async function html() {

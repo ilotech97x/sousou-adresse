@@ -54,11 +54,10 @@ const APP = {
   const reglages = () => `<div class="reglages" role="group" aria-label="Confort de lecture"><button type="button" class="btn btn-sec btn-s" data-pref="grand" aria-pressed="${lirePref('grand')}">Texte plus grand</button><button type="button" class="btn btn-sec btn-s" data-pref="contraste" aria-pressed="${lirePref('contraste')}">Contraste renforcé</button></div>`;
 
   // les nouveautés du 2e lot (sousou2.sql) restent cachées tant que la base ne l'a pas : sou_version() absente = lot non installé
-  let lot2 = null;   // la promesse est gardée : deux appels simultanés partagent la même réponse (appelé seulement une fois connecté)
-  const lot2Pret = () => lot2 || (lot2 = q(sb.rpc('sou_version')).then(() => true, () => false));
+  const lot2Pret = uneFois(() => q(sb.rpc('sou_version')).then(() => true), false);   // appelé seulement une fois connecté
   // 4e lot (sousou4.sql : renouveler, importer, engagement signé) : caché tant que sou_version() < 4
-  let versionB = null;   // version de la base Sousou (0 si inconnue) : 4 = renouveler, importer, engagement ; 5 = remplacer un membre, double main
-  const versionBase = () => versionB || (versionB = q(sb.rpc('sou_version')).then(v => Number(v) || 0, () => 0));
+  // version de la base Sousou (0 si inconnue) : 4 = renouveler, importer, engagement ; 5 = remplacer un membre, double main
+  const versionBase = uneFois(() => q(sb.rpc('sou_version')).then(v => Number(v) || 0), 0);
   const lot4Pret = () => versionBase().then(v => v >= 4), lot5Pret = () => versionBase().then(v => v >= 5), lot6Pret = () => versionBase().then(v => v >= 6), lot7Pret = () => versionBase().then(v => v >= 7), lot8Pret = () => versionBase().then(v => v >= 8), lot9Pret = () => versionBase().then(v => v >= 9);   // 9 = désaccords, liens et QR, annonces, clôture (sousou9.js) ; 6 =attestation pour la banque ; 7 = annuler une déclaration, modifier la tontine, retirer un membre
 
   APP.version = versionBase;   // sousou9.js (lot 9) lit la version par ici
@@ -121,8 +120,8 @@ const APP = {
     if (/phone|validation/i.test(t)) return 'Ce numéro ne semble pas valide. Vérifiez-le (sans l’indicatif, ou avec +).';
     return erreur(e);
   };
-  let smsActif = null;   // promesse : Supabase annonce-t-il le téléphone actif ? (réponse publique, aucune clé secrète)
-  const smsPret = () => smsActif || (smsActif = (PRET ? fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.cle } }).then(r => r.json()).then(j => !!j?.external?.phone) : Promise.resolve(false)).catch(() => false));
+  // Supabase annonce-t-il le téléphone actif ? (réponse publique, aucune clé secrète)
+  const smsPret = uneFois(() => PRET ? fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.cle } }).then(r => r.json()).then(j => !!j?.external?.phone) : false, false);
   const retourApres = () => decodeURIComponent(param().retour || '') || '#/';
   async function bandeauInvitation() {
     const m = /rejoindre\?code=([A-Za-z0-9]+)/.exec(decodeURIComponent(param().retour || '')); if (!m) return '';
