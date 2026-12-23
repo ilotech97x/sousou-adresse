@@ -9,22 +9,25 @@ const APP = {
   texteConnexion: 'Un seul compte pour Sousou, Woolib, EventPass et Kaz An Nou.',
   menu: () => [], pages: {}, racines: ['#/'],
   enteteRail: () => '<a class="rail-logo" href="#/" aria-label="Sousou, accueil">Sousou</a>',   // ordinateur : le logo est en haut du rail
-  menuBas: () => [['#/', APP.icones().accueil, 'Mes tontines'], ['#/creer', APP.icones().plus, 'Créer'], ['#/avis', APP.icones().cloche, 'Avis', nbNotifs || 0],
-    [moi ? '#/compte' : '#/connexion', APP.icones().compte, 'Profil']],
+  // 22/12 : cinq onglets, le « + » au milieu (theme.css le met en relief). Sans compte : comprendre, créer, rejoindre, se connecter.
+  menuBas: () => { const I = APP.icones(); return moi
+    ? [['#/', I.maison, 'Accueil'], ['#/echeances', I.calendrier, 'Échéances'], ['#/nouveau', I.plus, 'Créer'], ['#/avis', I.cloche, 'Avis', nbNotifs || 0], ['#/compte', I.compte, 'Profil']]
+    : [['#/', I.maison, 'Accueil'], ['#/aide', I.aide, 'Comprendre'], ['#/nouveau', I.plus, 'Créer'], ['#/rejoindre', I.accueil, 'Rejoindre'], ['#/connexion', I.compte, 'Connexion']]; },
   ongletDe: h => {
     const p = h.split('?')[0];
-    if (p === '#/creer') return '#/creer';
-    if (p === '#/avis') return '#/avis';
-    if (/^#\/(compte|connexion|inscription)/.test(p)) return moi ? '#/compte' : '#/connexion';
+    if (/^#\/(creer|nouveau)/.test(p) || (moi && p === '#/rejoindre')) return '#/nouveau';
+    if (p === '#/avis' || p === '#/echeances' || (!moi && (p === '#/aide' || p === '#/rejoindre'))) return p;
+    if (/^#\/(compte|connexion|inscription)/.test(p) || (moi && p === '#/aide')) return moi ? '#/compte' : '#/connexion';
     return '#/';
   },
-  parent: h => /^#\/(recap|engagement|attestation)\//.test(h) ? h.replace(/^#\/(recap|engagement|attestation)\//, '#/t/') : '#/'
+  parent: h => /^#\/(recap|engagement|attestation)\//.test(h) ? h.replace(/^#\/(recap|engagement|attestation)\//, '#/t/') : /^#\/(creer|rejoindre)/.test(h) ? '#/nouveau' : /^#\/aide/.test(h) && moi ? '#/compte' : '#/'
 };
 
 (() => {
   const svg = (d, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const IC = {
     accueil: svg('M12 4a3 3 0 1 0 0 .01M5 10a2.5 2.5 0 1 0 0 .01M19 10a2.5 2.5 0 1 0 0 .01M7 20a5 5 0 0 1 10 0M1.5 18a4 4 0 0 1 5-3.7M22.5 18a4 4 0 0 0-5-3.7'),
+    maison: svg('M4 11l8-7 8 7v9h-5v-6H9v6H4z'), aide: svg('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5v.01'), cle: svg('M3 6h18v12H3zM8 11v2M12 11v2M16 11v2'), reprise: svg('M4 12a8 8 0 1 1 2.5 5.8M4 12V7M4 12h5'),
     plus: svg('M12 5v14M5 12h14'), cloche: svg('M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4'), compte: svg('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'),
     retour: svg('M15 6l-6 6 6 6'), partage: svg('M12 3v12M7 8l5-5 5 5M5 14v6h14v-6'), croix: svg('M6 6l12 12M18 6L6 18'), coche: svg('M5 12l4 4 10-10'),
     fleche: svg('M5 12h14M13 6l6 6-6 6'), horloge: svg('M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'), alerte: svg('M12 8v5M12 17v.01M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z'),
@@ -85,6 +88,10 @@ const APP = {
   APP.pageErreur = e => { const hors = navigator.onLine === false;
     return `<div class="wrap sou"><div class="vide-etat" role="alert"><span class="ill">${IC.alerte}</span><h3>${hors ? 'Vous êtes hors connexion' : 'Un instant…'}</h3><p class="muted">${esc(hors ? 'Reconnectez-vous à internet, puis réessayez : vos tontines sont gardées en sécurité.' : erreur(e))}</p><button type="button" class="btn btn-p" data-reessayer>Réessayer</button><a class="btn btn-sec" href="#/">Mes tontines</a></div></div>`; };
   document.addEventListener('click', e => { if (e.target.closest('[data-reessayer]')) location.reload(); });
+  document.addEventListener('click', e => {   // page d'une tontine : aller droit à une partie
+    const b = e.target.closest('[data-vers]'); if (!b) return; const c = document.querySelector('#app ' + b.dataset.vers); if (!c) return;
+    (c.closest('section') || c).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   // bandeau « hors connexion » (annoncé aux lecteurs d'écran), retiré dès que le réseau revient
   const bandeauReseau = () => { let b = document.getElementById('hors'); const hors = navigator.onLine === false;
     if (hors && !b) { b = document.createElement('div'); b.id = 'hors'; b.className = 'hors'; b.setAttribute('role', 'status'); b.textContent = 'Vous êtes hors connexion : l’écran peut ne pas être à jour, et les actions sont impossibles tant que le réseau est coupé.'; document.body.prepend(b); }
@@ -271,11 +278,11 @@ const APP = {
       ${enCours.length ? `<section class="bilan" aria-label="Votre situation"><div class="chiffres"><div class="chiffre doit"><span>Vous devez verser</span><b>${eur(dois)}</b></div><div class="chiffre recoit"><span>On vous doit</span><b>${eur(recoit)}</b></div></div>
         <p class="quand">${IC.horloge}<span>${aVerser ? `Prochain versement : <b>${dans(aVerser.tour_jours)}</b> (${esc(aVerser.nom)})` : monTour ? `Votre tour arrive <b>${dans(monTour.mon_tour_jours)}</b> (${esc(monTour.nom)}) : ${eur(monTour.montant * monTour.nb_membres)}` : 'Rien à verser pour le moment.'}</span></p></section>` : ''}
       ${faire.length ? `<section class="a-faire" aria-label="À faire"><h2>À faire</h2>${faire.join('')}</section>` : ''}
-      <div class="actions-h"><a class="btn btn-p btn-gros btn-plein" href="#/creer">${IC.plus} Créer une tontine</a></div>
+      ${enCours.length ? `<a class="vers-ech" href="#/echeances">${IC.calendrier}<span><b>Toutes mes échéances</b><small>Vos versements et vos tours, mois par mois</small></span>${IC.fleche}</a>` : ''}
       ${actives.length ? `<section><h2>Mes tontines</h2><div class="liste-t">${actives.map(carte).join('')}</div></section>`
-        : `<div class="vide-etat"><span class="ill">${IC.accueil}</span><h3>Pas encore de tontine</h3><p class="muted">Créez la vôtre en 2 minutes et invitez vos proches par WhatsApp, ou entrez le code que l’on vous a envoyé.</p><a href="#/aide">Comment ça marche ?</a></div>`}
+        : `<div class="vide-etat"><span class="ill">${IC.accueil}</span><h3>Pas encore de tontine</h3><p class="muted">Créez la vôtre en 2 minutes et invitez vos proches par WhatsApp, ou entrez le code que l’on vous a envoyé.</p><a class="btn btn-p btn-gros btn-plein" href="#/creer">Créer une tontine</a><a href="#/aide">Comment ça marche ?</a></div>`}
       ${finies.length ? `<section><h2>Terminées ou annulées</h2><div class="liste-t">${finies.map(carte).join('')}</div></section>` : ''}${hist.length ? APP.l9.lienHistorique(hist.length) : ''}
-      <section class="carte"><h2>Vous avez un code ?</h2><form class="rejoindre-f" id="fRej" aria-label="Rejoindre avec un code"><input class="champ" name="code" maxlength="8" placeholder="Code d’invitation" autocomplete="off" autocapitalize="characters" aria-label="Code d’invitation" required><button class="btn btn-p">Rejoindre</button></form></section>
+      ${actives.length ? '' : `<section class="carte"><h2>Vous avez un code ?</h2><form class="rejoindre-f" id="fRej" aria-label="Rejoindre avec un code"><input class="champ" name="code" maxlength="8" placeholder="Code d’invitation" autocomplete="off" autocapitalize="characters" aria-label="Code d’invitation" required><button class="btn btn-p">Rejoindre</button></form></section>`}
       ${blocInstallation()}</div>`);
     $('#app').onsubmit = e => { e.preventDefault(); aller('#/rejoindre?code=' + encodeURIComponent(e.target.code.value.trim().toUpperCase())); };
     majNotifs();
@@ -318,7 +325,7 @@ const APP = {
     const entete = `<section class="carte t-haut"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h1>${t.objectif_emoji ? `<span aria-hidden="true">${esc(t.objectif_emoji)}</span> ` : ''}${esc(t.nom)}</h1>${tagStatut(t.statut)}</div>
       <div class="t-resume">${t.nb_membres} ${d4 && d4.parts && Object.values(d4.parts).some(x => x > 1) ? 'places' : 'membres'} × ${eur(t.montant)} = <b>${eur(cagnotte)}</b> par tour · ${t.periodicite === 'mensuelle' ? 'chaque mois' : 'chaque semaine'} · à partir du ${esc(jourLong(t.debut))}</div>${d4 && d4.origine ? `<p class="petit muted" style="margin:6px 0 0">Suite de <a href="#/t/${esc(d4.origine.id)}">« ${esc(d4.origine.nom)} »</a></p>` : ''}${d4 && d4.deja ? `<p class="petit muted" style="margin:6px 0 0">Tontine reprise dans Sousou : ${d4.deja > 1 ? 'les tours 1 à ' + d4.deja + ' ont été réglés' : 'le tour 1 a été réglé'} entre les membres avant.</p>` : ''}</section>`;
     const fil = v2 ? filMessages(d, actif) : '';
-    const hist = v2 && (t.statut === 'en_cours' || t.statut === 'terminee') ? `<a class="btn btn-sec btn-plein" href="#/recap/${t.id}">Historique et récapitulatif imprimable</a>`
+    const hist = v2 && (t.statut === 'en_cours' || t.statut === 'terminee') ? `<a class="btn btn-sec btn-plein docs-t" href="#/recap/${t.id}">Historique et récapitulatif imprimable</a>`
       + (d4 && d4.lot6 ? `<a class="btn btn-sec btn-plein" id="lienAttest" href="#/attestation/${t.id}">Attestation pour la banque</a>` : '') : '';
     const L9 = d4 && d4.l9 && APP.l9 ? APP.l9.rendu(d, d4.l9) : { haut: '', invit: '', bas: '' };   // lot 9 : annonces, liens et QR, désaccords, rappels, transparence, clôture
     let corps = '', agirHaut = '';
@@ -455,7 +462,8 @@ const APP = {
           : `<label class="case-ok"><input type="checkbox" id="reglOk"> <span>J’ai lu et j’accepte le règlement de cette tontine.</span></label><button class="btn btn-p btn-plein" data-act="regl">J’accepte le règlement</button>`}</section>`;
     }
     const cote = `${t.statut === 'terminee' ? lot4 : ''}${objBas ? '' : objectif}${t.statut === 'en_cours' ? rempl + lot4 : ''}`;
-    return `<div class="wrap sou pg-t">${entete}${L9.haut}${regl && !(d4.reg.moi) ? regl : ''}${agirHaut}${cote.trim() ? `<div class="cote">${cote}</div>` : ''}${corps}${objBas ? `<div class="cote cote-bas">${objectif}</div>` : ''}${regl && d4.reg.moi ? regl : ''}${L9.bas}</div>`;
+    const raccourcis = t.statut !== 'en_cours' ? '' : `<nav class="vers" aria-label="Aller à">${[['#listeCotis', 'Le tour'], ['.progres', 'Calendrier'], ['.fil', 'Messages'], ['.carte-eng', 'Engagement'], ['.docs-t', 'Documents']].map(([s, n]) => `<button type="button" data-vers="${s}">${n}</button>`).join('')}</nav>`;
+    return `<div class="wrap sou pg-t">${entete}${raccourcis}${L9.haut}${regl && !(d4.reg.moi) ? regl : ''}${agirHaut}${cote.trim() ? `<div class="cote">${cote}</div>` : ''}${corps}${objBas ? `<div class="cote cote-bas">${objectif}</div>` : ''}${regl && d4.reg.moi ? regl : ''}${L9.bas}</div>`;
   }
 
   async function tontine(id) {
@@ -570,12 +578,52 @@ const APP = {
   }
   const enSaisie = () => document.activeElement?.matches?.('#app input:not([type=radio]):not([type=checkbox]), #app textarea, #app select');
 
+  // ---------------------------------------------------------------- créer ou rejoindre (onglet du milieu)
+  async function nouveau() {
+    const choix = [['#/creer', IC.plus, 'Créer une tontine', 'Vous fixez le montant et le rythme, puis vous invitez vos proches.', 'p'], ['#/rejoindre', IC.cle, 'Rejoindre avec un code', 'Quelqu’un vous a envoyé un code ou un lien.', ''],
+      ['#/creer?reprise=1', IC.reprise, 'Reprendre une tontine déjà commencée', 'Votre groupe tourne déjà sur un cahier ou sur WhatsApp : continuez ici.', '']];
+    vue(`<div class="wrap sou"><h1>Créer ou rejoindre</h1><div class="choix-n">${choix.map(([h, i, n, d, c]) => `<a class="choix-l ${c}" href="${h}"><span class="t-ico" aria-hidden="true">${i}</span><span><b>${n}</b><small>${d}</small></span>${IC.fleche}</a>`).join('')}</div>
+      <p class="petit muted centre">Gratuit. Sousou ne touche jamais à l’argent : il passe directement entre vous. <a href="#/aide">Comment ça marche</a></p></div>`);
+  }
+
+  // ---------------------------------------------------------------- toutes mes échéances : ce que je verse et ce que je reçois, mois par mois
+  // Tout vient de la base (sou_mes_tontines, sou_detail) ; pour un tour à venir, dont la cotisation n'est pas encore ouverte, on affiche la cotisation du groupe (deux fois en double main).
+  const icsTexte = l => { const j = d => d.replace(/-/g, ''), net = s => String(s).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, ' ');
+    const suiv = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`; };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sousou//FR', ...l.flatMap(x => ['BEGIN:VEVENT', `UID:${x.id}@sousou.ilo-tech.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${j(x.date)}`, `DTEND;VALUE=DATE:${suiv(x.date)}`,
+      `SUMMARY:${net(x.recoit ? `Sousou : vous recevez ${x.montant} €` : `Sousou : verser ${x.montant} € à ${x.qui}`)}`, `DESCRIPTION:${net(x.nom)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Sousou', 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n'); };
+  async function echeances() {
+    if (!exigeCompte()) return;
+    attente();
+    const l = await q(sb.rpc('sou_mes_tontines')), enC = l.filter(x => x.statut === 'en_cours'), prep = l.filter(x => x.statut === 'preparation');
+    const det = await Promise.all(enC.map(x => q(sb.rpc('sou_detail', { t_id: x.id }))));
+    const tout = det.flatMap((d, i) => { const x = enC[i], parts = Number(x.mes_parts) || 1, M = d.moi.id;
+      return d.tours.filter(y => y.statut !== 'verse').map(y => {
+        const recoit = y.beneficiaire === M, c = d.cotisations.find(z => z.tour_id === y.id && z.membre === M);
+        return { id: y.id, t: x.id, nom: x.nom, emoji: x.objectif_emoji, date: y.echeance, jours: y.jours, numero: y.numero, sur: x.nb_membres, recoit, qui: d.membres.find(m => m.id === y.beneficiaire)?.prenom || 'Ancien membre',
+          montant: recoit ? Number(d.tontine.cagnotte) : c ? Number(c.montant) : Number(d.tontine.montant) * parts, etat: recoit ? '' : c ? c.statut : '' };
+      }); }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.numero - b.numero);
+    const reste = tout.filter(x => !(x.etat === 'confirmee' || x.etat === 'declaree') || x.recoit), proche = reste.filter(x => !x.recoit && x.jours <= 30), monTour = tout.find(x => x.recoit);
+    const ligne = x => `<li><a class="ech ${x.recoit ? 'recoit' : ''} ${x.etat === 'en_retard' ? 'ko' : ''}" href="#/t/${x.t}"><span class="ech-j" aria-hidden="true"><b>${Number(x.date.slice(8))}</b><small>${esc(fmt(x.date + 'T12:00:00', { weekday: 'short' }))}</small></span>
+        <span class="ech-t"><b>${x.recoit ? 'Vous recevez la cagnotte' : 'Verser à ' + esc(x.qui)}</b><small>${esc(x.nom)} · tour ${x.numero} sur ${x.sur}<span class="sr">, le ${esc(jourLong(x.date))}</span></small>${x.etat && x.etat !== 'a_payer' ? etat(x.etat) : x.jours >= 0 && x.jours <= 7 && !x.recoit ? `<span class="alerte-t">${dans(x.jours)}</span>` : ''}</span><span class="ech-m">${x.recoit ? '+ ' : ''}${eur(x.montant)}</span></a></li>`;
+    const mois = [...new Set(tout.map(x => x.date.slice(0, 7)))], nomMois = m => { const s = fmt(m + '-15T12:00:00', { month: 'long', year: 'numeric' }); return s[0].toUpperCase() + s.slice(1); };
+    vue(`<div class="wrap sou"><h1>Échéances</h1>${tout.length ? `<section class="bilan" aria-label="En résumé"><div class="chiffres"><div class="chiffre doit"><span>À verser sous 30 jours</span><b>${eur(proche.reduce((s, x) => s + x.montant, 0))}</b></div><div class="chiffre recoit"><span>${monTour ? 'Votre prochaine cagnotte' : 'Vos cagnottes'}</span><b>${monTour ? eur(monTour.montant) : 'Reçues'}</b></div></div>
+        <p class="quand">${IC.horloge}<span>${monTour ? `Votre tour : <b>${esc(jourLong(monTour.date))}</b> (${esc(monTour.nom)})` : 'Il vous reste à verser aux autres membres, jusqu’au dernier tour.'}</span></p></section>
+        ${mois.map(m => `<section class="ech-mois"><h2>${esc(nomMois(m))}</h2><ul class="ech-l">${tout.filter(x => x.date.startsWith(m)).map(ligne).join('')}</ul></section>`).join('')}
+        ${prep.length ? `<p class="petit muted">Pas encore démarrée${prep.length > 1 ? 's' : ''} : ${prep.map(x => `<a href="#/t/${x.id}">${esc(x.nom)}</a>`).join(', ')}. Les dates s’ajouteront ici au démarrage.</p>` : ''}
+        <button type="button" class="btn btn-sec btn-plein" data-ics>${IC.calendrier} Ajouter à l’agenda du téléphone</button><p class="petit muted centre">Un fichier avec un rappel la veille. Si un tour est échangé, ajoutez-le de nouveau.</p>`
+      : `<div class="vide-etat"><span class="ill">${IC.calendrier}</span><h3>Aucune échéance</h3><p class="muted">${prep.length ? 'Votre tontine n’a pas encore démarré : ses dates s’afficheront ici dès le premier tour.' : 'Les dates de vos versements et de vos tours s’afficheront ici, toutes tontines réunies.'}</p><a class="btn btn-p" href="${prep.length ? '#/t/' + prep[0].id : '#/nouveau'}">${prep.length ? 'Ouvrir « ' + esc(prep[0].nom) + ' »' : 'Créer ou rejoindre'}</a></div>`}</div>`);
+    $('#app').onclick = ev => { if (!ev.target.closest('[data-ics]')) return;
+      const u = URL.createObjectURL(new Blob([icsTexte(reste)], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = 'sousou-echeances.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Ouvrez le fichier pour l’ajouter à votre agenda.'); };
+  }
+
   // ---------------------------------------------------------------- créer : 3 écrans (combien et quand, avec qui, on vérifie)
   async function creer() {
     if (!exigeCompte()) return;
     const avec = await lot2Pret(), avec4 = await lot4Pret(), avec8 = await lot8Pret(), pa = param();
     const dans = n => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
     const e = { etape: 1, nom: '', per: 'mensuelle', nb: 5, montant: 50, debut: dans(7), majeur: false, objectif: '', emo: '', importe: false, deja: 1 };
+    if (pa.reprise && avec4) e.importe = true;   // « Reprendre une tontine déjà commencée » (page Créer)
     if (pa.nom) e.nom = String(pa.nom).slice(0, 60);   // « Changer quelque chose d'abord » depuis une tontine terminée : mêmes réglages, modifiables
     if (Number(pa.montant) >= 10 && Number(pa.montant) <= 2000) e.montant = Number(pa.montant);
     if (pa.per === 'hebdomadaire' || pa.per === 'mensuelle') e.per = pa.per;
@@ -903,7 +951,7 @@ const APP = {
     lier();
   }
 
-  Object.assign(APP.pages, { '': accueil, t: tontine, recap, engagement, attestation, verifier, place, creer, rejoindre, avis, aide, compte });
+  Object.assign(APP.pages, { '': accueil, t: tontine, recap, engagement, attestation, verifier, place, nouveau, echeances, creer, rejoindre, avis, aide, compte });
 /* service worker : enregistré par pwa.js (commun/pwa.js) */
   demarrer();
 })();

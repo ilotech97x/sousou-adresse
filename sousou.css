@@ -631,3 +631,35 @@ body:has(.hero-s) .wa-flottant{display:grid}   /* 22/12 : accueil seulement ; ai
   .sou:has(>.hero-s)>#accueil9{display:contents}#accueil9>.carte{margin:0;height:100%}#accueil9>.confiance{grid-column:1/-1}
   .wa-flottant{right:24px;bottom:24px}
 }
+/* ---- 22/12 : barre du bas à cinq onglets, « + » en relief ; pages Créer ou rejoindre et Échéances */
+@media (max-width:1023px){
+  .bas{padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(20,40,29,.07)}
+  .bas a{overflow:visible;font-size:12px;border-radius:14px}
+  .bas a span:first-child{width:52px;height:30px;border-radius:99px;transition:background .2s}
+  .bas a.on{background:none}.bas a.on span:first-child{background:var(--action-doux)}
+  .bas a[href="#/nouveau"] span:first-child{width:56px;height:56px;margin-top:-37px;border-radius:50%;background:var(--action);color:#fff;border:4px solid var(--surface);box-sizing:content-box;box-shadow:0 6px 16px rgba(23,102,63,.32)}
+  .bas a[href="#/nouveau"]{justify-content:flex-end}.bas a[href="#/nouveau"] svg{width:28px;height:28px}
+  .bas a[href="#/nouveau"]:active span:first-child{transform:scale(.95)}
+  .bas .badge{top:0;left:55%}
+}
+@media (min-width:1024px){.bas a[href="#/nouveau"]{order:-1;margin-bottom:10px;min-height:52px;background:var(--action);color:#fff}.bas .rail-logo{order:-2}.bas a[href="#/nouveau"]:hover{background:var(--action-survol);color:#fff}}
+@media (max-width:359px){.bas a{font-size:11px}}
+.choix-n{display:grid;gap:12px}
+.choix-l{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:var(--r-carte);background:var(--surface);border:1px solid var(--ligne);box-shadow:var(--ombre-1);color:var(--encre);text-decoration:none}
+.choix-l:hover{color:var(--encre);border-color:var(--marque)}.choix-l>span:nth-child(2){flex:1;min-width:0}.choix-l b{display:block;font:600 19px/1.25 var(--logo)}.choix-l small{display:block;margin-top:3px;color:var(--texte-2);font-size:14.5px;line-height:1.4}
+.choix-l>.ic{color:var(--texte-2)}.choix-l.p{padding:24px 18px;background:linear-gradient(150deg,var(--hero-a),var(--hero-b));border-color:transparent;color:#fff}.choix-l.p small{color:#E4F4EA}.choix-l.p>.ic{color:#fff}.choix-l.p .t-ico{background:rgba(255,255,255,.16);color:#fff}
+.vers-ech{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border-radius:18px;background:var(--action-doux);color:var(--encre);text-decoration:none}
+.vers-ech span{flex:1;min-width:0}.vers-ech b{display:block}.vers-ech small{display:block;color:var(--texte-2);font-size:13.5px}.vers-ech .ic{color:var(--action-survol)}
+.ech-mois h2{margin:6px 2px 8px}.ech-l{display:grid;margin:0;padding:0;list-style:none;border:1px solid var(--ligne);border-radius:var(--r-carte);background:var(--surface);overflow:hidden}
+.ech-l li+li{border-top:1px solid var(--ligne)}
+.ech{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 14px;color:var(--encre);text-decoration:none}.ech:hover{background:var(--doux-fond);color:var(--encre)}
+.ech-j{flex:none;display:grid;justify-items:center;width:42px;line-height:1.1}.ech-j b{font:600 24px/1 var(--logo)}.ech-j small{color:var(--texte-2);font-size:12.5px;font-weight:700}
+.ech-t{flex:1;min-width:0;display:grid;justify-items:start;gap:3px}.ech-t b{overflow-wrap:anywhere;line-height:1.25}.ech-t small{color:var(--texte-2);font-size:13.5px}
+.ech-m{flex:none;font:600 18px/1 var(--logo)}
+.ech.recoit{background:var(--action-doux)}.ech.recoit .ech-m,.ech.recoit .ech-j b{color:var(--action-survol)}.ech.ko .ech-j b,.ech.ko .ech-m{color:var(--erreur)}
+.vers{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--g,16px)*-1);padding:2px var(--g,16px)}.vers::-webkit-scrollbar{display:none}
+.vers button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--ligne);background:var(--surface);color:var(--encre);font:700 14.5px var(--police);cursor:pointer}.vers button:hover{border-color:var(--marque)}
+.pg-t section,.docs-t{scroll-margin-top:calc(var(--haut-h,58px) + 12px)}
+.vide-etat .btn-gros{margin:6px 0}
+@media print{.vers{display:none}}
+.rejoindre-f input::placeholder{text-transform:none;letter-spacing:0;font-weight:600}
