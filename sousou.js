@@ -246,7 +246,7 @@ const APP = {
         <p style="margin:12px 0 0"><a href="#/aide">Voir un exemple et les risques</a></p></section>
       <div class="avert"><b>Sousou ne touche jamais à l’argent</b> : il passe directement entre vous. Une tontine repose sur la confiance : ne vous engagez qu’avec des personnes que vous connaissez.</div></div>`);
     pret.then(tel => { const l = $('.hero-s .btn-p'); if (tel && l) l.setAttribute('href', '#/connexion'); });
-    if (APP.l9) APP.l9.visiteur();   // démonstration « Exemple » et confiance (seulement si le lot 9 est installé)
+    if (APP.l11) APP.l11.visiteur(); if (APP.l9) APP.l9.visiteur();   // démonstration « Exemple » et confiance (seulement si le lot 9 est installé)
   }
   async function accueil() {
     if (!moi) return accueilVisiteur();
@@ -476,7 +476,7 @@ const APP = {
     let emoji = '';
     const dessiner = (x, garder = true) => {
       const m0 = $('#msgTexte'), brouillon = garder && m0 ? m0.value : '';   // un message en cours d'écriture survit au rafraîchissement
-      instantane = JSON.stringify([x, d4 && d4.l9 || null]); d = x; emoji = x.tontine.objectif_emoji || ''; vue(pageTontine(x, d4)); lier();
+      instantane = JSON.stringify([x, d4 && d4.l9 || null]); d = x; emoji = x.tontine.objectif_emoji || ''; vue(pageTontine(x, d4)); lier(); if (APP.l11) APP.l11.tontine(id);   // lot 11 : à qui verser, combien, quel motif
       const m1 = $('#msgTexte'); if (m1 && brouillon) m1.value = brouillon;
       const fil = $('.msgs'); if (fil) fil.scrollTop = fil.scrollHeight;
       const fr = $('#frise'), cur = fr && fr.querySelector('.en_cours'); if (cur) fr.scrollLeft = cur.offsetLeft - fr.clientWidth / 2 + cur.offsetWidth / 2;
@@ -697,7 +697,7 @@ const APP = {
           : sb.rpc('sou_creer', { nom_c: e.nom.trim(), montant_c: e.montant, periodicite_c: e.per, nb_c: e.nb, debut_c: e.debut }));
         if (avec && e.objectif.trim()) { try { await q(sb.rpc('sou_objectif', { t_id: id, texte_o: e.objectif, emoji_o: e.emo || null })); } catch (x) { /* l'objectif se refait depuis la page de la tontine */ } }
         oublier(''); toast('Tontine créée ! Invitez maintenant vos proches.'); aller('#/t/' + id); }
-      catch (err) { toast(erreur(err), true); n.disabled = false; }
+      catch (err) { toast(erreur(err), true); if (APP.l11) APP.l11.limite(erreur(err)); n.disabled = false; }
     };
   }
 
@@ -793,12 +793,13 @@ const APP = {
       ${avec8 ? donneesPerso(sp) : ''}
       <section class="carte"><ul class="menu-liens"><li><a href="#/aide">Comment ça marche et les risques <span aria-hidden="true">›</span></a></li><li><a href="cgu.html">Conditions d’utilisation <span aria-hidden="true">›</span></a></li><li><a href="confidentialite.html">Confidentialité <span aria-hidden="true">›</span></a></li><li><a href="mentions-legales.html">Mentions légales <span aria-hidden="true">›</span></a></li></ul></section>
       <a class="btn btn-sec btn-plein" href="#/deconnexion">Se déconnecter</a></div>`);
+    if (APP.l11) APP.l11.compte();   // lot 11 : abonnement, coordonnées pour recevoir
     $('#app').onclick = async ev => {
       const b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
       if (b.dataset.act === 'export') {   // export JSON de mes données : la base ne renvoie que celles de auth.uid()
         b.disabled = true;
         try {
-          const j = await q(sb.rpc('sou_mes_donnees')), u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), a = document.createElement('a');
+          const j0 = await q(sb.rpc('sou_mes_donnees')), j = APP.l11 ? await APP.l11.donnees(j0) : j0, u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), a = document.createElement('a');
           a.href = u; a.download = 'mes-donnees-sousou-' + aujourdhui() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Fichier téléchargé.');
         } catch (err) { toast(erreur(err), true); }
         b.disabled = false;
@@ -951,7 +952,7 @@ const APP = {
     lier();
   }
 
-  Object.assign(APP.pages, { '': accueil, t: tontine, recap, engagement, attestation, verifier, place, nouveau, echeances, creer, rejoindre, avis, aide, compte });
+  Object.assign(APP.pages, { '': accueil, t: tontine, recap, engagement, attestation, verifier, place, nouveau, echeances, creer, rejoindre, avis, aide, comprendre: aide, compte });
 /* service worker : enregistré par pwa.js (commun/pwa.js) */
-  demarrer();
+  document.addEventListener('DOMContentLoaded', () => demarrer());   // après sousou9/10/11.js : sinon la première page pouvait s'afficher sans leurs blocs, ou répondre « introuvable » (25/12)
 })();

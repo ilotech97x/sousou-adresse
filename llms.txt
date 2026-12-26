@@ -1,0 +1,19 @@
+# Sousou
+
+> Application web gratuite pour organiser une tontine (« sousou ») entre proches : ordre des tours, suivi des cotisations, rappels, règlement accepté par chacun. Édité par IloTech (Martinique). Adresse : https://sousou.ilo-tech.com/
+
+## À savoir
+- Sousou n’encaisse ni ne garde jamais l’argent : chaque membre verse directement au membre dont c’est le tour.
+- Aucun pourcentage n’est pris sur les cotisations ni sur la cagnotte.
+- Une tontine compte de 2 à 30 membres, avec une cotisation de 10 à 2 000 €. Il faut avoir 18 ans.
+- Ce n’est ni une banque, ni un placement, ni un crédit : aucun intérêt, aucune garantie contre un impayé.
+
+## Pages
+- [Une application gratuite pour gérer votre tontine](https://sousou.ilo-tech.com/application-tontine-gratuite.html) : Remplacez le cahier et le groupe WhatsApp : Sousou garde l’ordre des tours, suit les cotisations et rappelle les échéances. 0 % sur votre argent.
+- [Tontine : combien vous versez, combien vous recevez](https://sousou.ilo-tech.com/calcul-tontine-exemples.html) : Le calcul d’une tontine avec des exemples simples : 5, 10 ou 12 membres, 50, 100 ou 200 € par mois. Cagnotte, durée et total versé dans un tableau.
+- [Organiser une tontine entre proches, simplement](https://sousou.ilo-tech.com/guide-tontine-sousou.html)
+- [Modèle de règlement pour une tontine entre proches](https://sousou.ilo-tech.com/regles-tontine-modele.html) : Un modèle de règlement de tontine à recopier : montant, ordre des tours, retards, départ d’un membre. Neuf règles claires pour éviter les disputes.
+- [La tontine de famille, sans cahier perdu](https://sousou.ilo-tech.com/tontine-famille-martinique.html)
+
+## Contact
+- WhatsApp : 0696 48 26 78 · ilotech.contact@gmail.com

@@ -616,7 +616,7 @@ html,body{overflow-x:hidden}
 .rejoindre-f input{min-height:52px;font-size:16px}
 .wa-flottant{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;display:none;place-items:center;width:52px;height:52px;border-radius:50%;background:#0f7d3f;color:#fff;box-shadow:0 4px 14px rgba(10,60,30,.28)}
 .wa-flottant svg{width:27px;height:27px}.wa-flottant:hover{color:#fff;background:#0c6a35}.wa-flottant:focus-visible{outline:3px solid var(--marque);outline-offset:3px}
-body:has(.hero-s) .wa-flottant{display:grid}   /* 22/12 : accueil seulement ; ailleurs il recouvrait « Continuer » et les boutons du bas */
+@media(min-width:1024px){body:has(.hero-s) .wa-flottant{display:grid}}   /* 22/12 : accueil seulement ; ailleurs il recouvrait « Continuer » et les boutons du bas */
 
 /* 22/12 : accueil plus clair. Une action forte, une seconde, puis un simple lien ; connexion centrée comme son icône ; ordinateur en deux colonnes */
 .hero-s .actions-h{display:grid;gap:10px}.hero-s~.carte>h2,#accueil9 h2{font-size:20px;margin-bottom:14px}
@@ -663,3 +663,11 @@ body:has(.hero-s) .wa-flottant{display:grid}   /* 22/12 : accueil seulement ; ai
 .vide-etat .btn-gros{margin:6px 0}
 @media print{.vers{display:none}}
 .rejoindre-f input::placeholder{text-transform:none;letter-spacing:0;font-weight:600}
+
+/* 25/12 : lot 11, tarifs, coordonnées pour recevoir et aide au versement (sur téléphone, le bouton WhatsApp flottant couvrait l'exemple : il est réservé à l'ordinateur) */
+.hero-prix{margin:12px 0 0}.hero-prix a{font-weight:700;display:inline-block;padding:10px 0}
+.plus-zero{display:flex;gap:18px;align-items:center;background:var(--action-doux);border-color:var(--marque)}.plus-zero>b{font:600 48px/1 var(--logo);color:var(--marque);white-space:nowrap}.plus-zero p{margin:0}
+.plus-tab{width:100%;border-collapse:collapse;margin:12px 0}.plus-tab th,.plus-tab td{padding:10px 6px;border-bottom:1px solid var(--ligne);text-align:center;vertical-align:middle}.plus-tab tbody th{text-align:left;font-weight:500}.plus-tab td:last-child,.plus-tab thead th:last-child{background:var(--action-doux)}.plus-tab small{display:block}.plus-tab td b{white-space:nowrap}
+.plus-offres{border:0;margin:0;padding:0;display:grid;gap:10px}.plus-offres legend{font-weight:800;margin-bottom:8px;padding:0}
+.plus-offre{display:flex!important;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:2px solid var(--ligne);border-radius:14px;cursor:pointer}.plus-offre span{flex:1}.plus-offre input{width:22px;height:22px;accent-color:var(--marque);flex:none}.plus-offre:has(:checked){border-color:var(--marque);background:var(--action-doux)}.plus-offre:has(:focus-visible){outline:3px solid var(--marque);outline-offset:2px}
+.verser-z{display:grid;gap:4px;margin-top:8px}.verser-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ligne)}.verser-l span{grid-column:1;font-size:14px;color:var(--texte-2)}.verser-l b{grid-column:1;overflow-wrap:anywhere}.verser-l .btn{grid-column:2;grid-row:1/3;min-height:44px}

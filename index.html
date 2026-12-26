@@ -5,16 +5,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Sousou — la tontine entre proches, simple et transparente</title>
-  <meta name="description" content="Sousou organise votre tontine : un groupe de proches cotise chaque mois et chacun reçoit la cagnotte à son tour. Ordre des tours, suivi des cotisations, rappels. Sousou ne touche jamais à l’argent.">
+  <title>Sousou : application de tontine gratuite entre proches</title>
+  <meta name="description" content="Organisez votre tontine (sousou) entre proches : ordre des tours, suivi des cotisations, rappels. Gratuit pour les membres, 0 % sur l’argent, qui passe directement entre vous.">
   <link rel="canonical" href="https://sousou.ilo-tech.com/">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="theme-color" content="#F6FAF6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E1913" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Sousou">
-  <meta property="og:title" content="Sousou — la tontine entre proches, simple et transparente">
+  <meta property="og:title" content="Sousou : application de tontine gratuite entre proches">
   <meta property="og:description" content="Cotisez avec vos proches, chacun reçoit la cagnotte à son tour. L’argent passe directement entre vous ; Sousou organise et garde la trace.">
   <meta property="og:url" content="https://sousou.ilo-tech.com/"><meta property="og:image" content="https://sousou.ilo-tech.com/img/icone-512.png">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Sousou — la tontine entre proches, simple et transparente"><meta name="twitter:description" content="Organisez votre tontine entre proches : ordre des tours, suivi des cotisations, rappels. Sousou ne touche jamais à l’argent."><meta name="twitter:image" content="https://sousou.ilo-tech.com/img/icone-512.png">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Sousou : application de tontine gratuite entre proches"><meta name="twitter:description" content="Organisez votre tontine entre proches : ordre des tours, suivi des cotisations, rappels. Sousou ne touche jamais à l’argent."><meta name="twitter:image" content="https://sousou.ilo-tech.com/img/icone-512.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Sousou","url":"https://sousou.ilo-tech.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"fr","description":"Sousou organise votre tontine entre proches : ordre des tours, suivi des cotisations et rappels. Sousou ne touche jamais à l’argent, qui passe directement entre les membres.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"provider":{"@type":"Organization","name":"IloTech","areaServed":"Martinique"}}</script>
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://mocntvrlwdndyuiwrxen.supabase.co" crossorigin>
@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="img/icone-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sousou">
   <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="sousou.css?v=17">
+  <link rel="stylesheet" href="sousou.css?v=18">
 </head>
 <body>
   <a class="saut" href="#app" data-saut>Aller au contenu</a>
@@ -36,6 +36,7 @@
   <footer class="pied"><div class="wrap">
     <div><b class="logo-pied">Sousou</b><p>Sousou organise votre tontine entre proches : l’ordre des tours, qui a versé, qui reçoit. Sousou n’encaisse ni ne garde jamais l’argent : il passe directement entre les membres. Un service d’IloTech (Martinique).</p></div>
     <div><b>Sousou</b><br><a href="#/aide">Comment ça marche</a><br><a href="#/creer">Créer une tontine</a><br><a href="#/rejoindre">Rejoindre avec un code</a></div>
+    <div><b>Guides</b><br><a href="application-tontine-gratuite.html">Application de tontine</a><br><a href="calcul-tontine-exemples.html">Calculer une tontine</a><br><a href="regles-tontine-modele.html">Modèle de règlement</a><br><a href="guide-tontine-sousou.html">Organiser entre proches</a></div>
     <div><b>Infos</b><br><a href="cgu.html">Conditions et risques</a><br><a href="confidentialite.html">Confidentialité</a><br><a href="mentions-legales.html">Mentions légales</a></div>
   </div></footer>
   <nav class="bas" id="bas" aria-label="Navigation"></nav>
@@ -47,9 +48,10 @@
   <script src="base.js?v=17" defer></script>
   <script src="lib/qrcode.js?v=1" defer></script>
   <script src="composants.js?v=1" defer></script>
-  <script src="sousou.js?v=18" defer></script>
+  <script src="sousou.js?v=19" defer></script>
   <script src="sousou9.js?v=1" defer></script>
-  <script src="sousou10.js?v=2" defer></script>
+  <script src="sousou10.js?v=3" defer></script>
+  <script src="sousou11.js?v=1" defer></script>
 <a class="wa-flottant" href="https://wa.me/596696482678?text=Bonjour%20Sousou%2C%20je%20veux%20des%20informations." target="_blank" rel="noopener" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 20.500l1.300-4.300A8.500 8.500 0 1 1 8 19.400z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.800-2.200-1.200-1 1c-1-.5-1.800-1.300-2.300-2.300l1-1L10.800 7.500z"/></svg></a>
 </body>
 </html>
