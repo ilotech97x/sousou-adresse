@@ -79,7 +79,7 @@ const APP = {
   const rythme = p => p === 'mensuelle' ? 'mois' : 'semaine';
   const ini = n => (String(n || '?').trim()[0] || '?').toUpperCase();
   const STATUT = { preparation: ['gris', 'En préparation'], en_cours: ['ok', 'En cours'], terminee: ['info', 'Terminée'], annulee: ['ko', 'Annulée'] };
-  const ETAT = { a_payer: ['horloge', 'À payer'], declaree: ['horloge', 'Déclarée, à confirmer'], confirmee: ['coche', 'Confirmée'], en_retard: ['alerte', 'En retard'], contestee: ['alerte', 'Contestée'] };
+  const ETAT = { a_payer: ['horloge', 'À payer'], declaree: ['horloge', 'Déclarée, à confirmer'], confirmee: ['coche', 'Confirmée'], en_retard: ['alerte', 'En retard'], contestee: ['alerte', 'Contestée'], impayee: ['alerte', 'Impayée, somme due'] };
   const etat = s => `<span class="etat ${s}">${svg(IC_D[ETAT[s][0]], 'ic-s')}${ETAT[s][1]}</span>`;
   const tagStatut = s => tag(STATUT[s] || ['gris', s]);
   const dans = n => n < 0 ? 'dépassée' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : 'dans ' + n + ' jours';
@@ -255,25 +255,26 @@ const APP = {
     const hist = APP.l9 && await lot9Pret() ? await q(sb.rpc('sou_historique_tontines')).catch(() => []) : [], clos = new Set(hist.filter(x => x.cloturee).map(x => x.id));   // lot 9 : les tontines clôturées vont dans l'historique
     const dois = l.reduce((s, x) => s + Number(x.je_dois), 0), recoit = l.reduce((s, x) => s + Number(x.on_me_doit), 0);
     const carte = x => {
-      const enCours = x.statut === 'en_cours', fait = enCours ? Math.round(100 * (x.tour_actuel - 1) / x.nb_membres) : 0;
+      const enCours = x.statut === 'en_cours', nbT = Math.max(l13.tours[x.id] || 0, x.nb_membres), fait = enCours ? Math.round(100 * (x.tour_actuel - 1) / nbT) : 0;
       return `<a class="t-carte" href="#/t/${x.id}"><div class="t-tete"><span class="t-ico" aria-hidden="true">${x.objectif_emoji ? esc(x.objectif_emoji) : IC.accueil}</span><b class="t-nom">${esc(x.nom)}</b>${tagStatut(x.statut)}</div>
         ${x.objectif ? `<div class="t-sous">Objectif : <b>${esc(x.objectif)}</b></div>` : ''}
         <div class="t-sous">${eur(x.montant)} par ${rythme(x.periodicite)} · ${x.nb_membres} membres · cagnotte ${eur(x.montant * x.nb_membres)}</div>
         ${x.statut === 'preparation' ? `<div class="t-sous">${x.mes_parts != null ? `${x.inscrits} place${x.inscrits > 1 ? 's' : ''} prise${x.inscrits > 1 ? 's' : ''}` : `${x.inscrits} inscrit${x.inscrits > 1 ? 's' : ''}`} sur ${x.nb_membres}${x.role === 'organisateur' ? ' · à vous de démarrer quand le groupe est prêt' : ' · en attente du démarrage'}</div>` : ''}
-        ${enCours ? `<span class="mini-prog" role="img" aria-label="Tour ${x.tour_actuel} sur ${x.nb_membres}"><i style="width:${fait}%"></i></span>
-          <div class="t-sous">Tour ${x.tour_actuel}/${x.nb_membres} : ${x.tour_pour_moi ? '<b>c’est votre tour</b>' : 'pour <b>' + esc(x.tour_beneficiaire) + '</b>'} · échéance ${esc(jour(x.tour_echeance))}</div>` : ''}
+        ${enCours ? `<span class="mini-prog" role="img" aria-label="Tour ${x.tour_actuel} sur ${nbT}"><i style="width:${fait}%"></i></span>
+          <div class="t-sous">Tour ${x.tour_actuel}/${nbT} : ${x.tour_pour_moi ? '<b>c’est votre tour</b>' : 'pour <b>' + esc(x.tour_beneficiaire) + '</b>'} · échéance ${esc(jour(x.tour_echeance))}</div>` : ''}
         ${enCours && !x.tour_pour_moi && x.mon_tour_jours != null ? `<div class="t-sous">Votre tour (n° ${x.mon_tour}) : <b>${dans(x.mon_tour_jours)}</b></div>` : ''}
         <div class="t-etat">${Number(x.en_retard) > 0 ? `<span class="alerte-t ko">En retard : à verser dès que possible</span>` : Number(x.je_dois) > 0 && x.tour_jours != null && x.tour_jours <= 3 ? `<span class="alerte-t">Échéance ${dans(x.tour_jours)}</span>` : ''}${Number(x.je_dois) > 0 ? `<span class="alerte-t">À verser : ${eur(x.je_dois)}</span>` : ''}${Number(x.on_me_doit) > 0 ? `<span class="alerte-t ok">On vous doit ${eur(x.on_me_doit)}</span>` : ''}
           ${x.a_confirmer > 0 ? `<span class="alerte-t">${pluriel(x.a_confirmer, 'cotisation à confirmer', 'cotisations à confirmer')}</span>` : ''}</div></a>`;
     };
     const actives = l.filter(x => x.statut === 'preparation' || x.statut === 'en_cours'), finies = l.filter(x => (x.statut === 'terminee' || x.statut === 'annulee') && !clos.has(x.id)), enCours = actives.filter(x => x.statut === 'en_cours');
     // « ce que je dois, ce que je vais recevoir, quand » : tout vient de la base (sou_mes_tontines) ; ici on choisit seulement quoi mettre en avant
+    const l13 = APP.l13 ? await APP.l13.accueil() : { faire: [], tours: {} };   // lot 13 : sommes à régler entre membres, vrai nombre de tours après un départ
     const aVerser = enCours.filter(x => Number(x.je_dois) > 0 && x.tour_jours != null).sort((a, b) => a.tour_jours - b.tour_jours)[0];
     const monTour = enCours.filter(x => !x.tour_pour_moi && x.mon_tour_jours != null).sort((a, b) => a.mon_tour_jours - b.mon_tour_jours)[0];
     const faire = enCours.flatMap(x => [
       Number(x.en_retard) > 0 ? `<a class="faire ko" href="#/t/${x.id}">${IC.alerte}<span>Vous êtes en retard : ${eur(x.je_dois)} à verser<small>${esc(x.nom)} · pour ${esc(x.tour_beneficiaire)}</small></span>${IC.fleche}</a>`
         : Number(x.je_dois) > 0 ? `<a class="faire" href="#/t/${x.id}">${IC.horloge}<span>Versez ${eur(x.je_dois)} à ${esc(x.tour_beneficiaire)}<small>${esc(x.nom)} · échéance ${dans(x.tour_jours)}</small></span>${IC.fleche}</a>` : '',
-      x.a_confirmer > 0 ? `<a class="faire" href="#/t/${x.id}">${IC.coche}<span>${pluriel(x.a_confirmer, 'versement à confirmer', 'versements à confirmer')}<small>${esc(x.nom)}</small></span>${IC.fleche}</a>` : ''].filter(Boolean));
+      x.a_confirmer > 0 ? `<a class="faire" href="#/t/${x.id}">${IC.coche}<span>${pluriel(x.a_confirmer, 'versement à confirmer', 'versements à confirmer')}<small>${esc(x.nom)}</small></span>${IC.fleche}</a>` : ''].filter(Boolean)).concat(l13.faire);
     vue(`<div class="wrap sou accueil"><div class="bonjour"><span class="pastille" aria-hidden="true">${esc(ini(profil?.prenom))}</span><div><h1>Bonjour ${esc(profil?.prenom || '')}</h1><p class="muted">${enCours.length ? 'Voici où vous en êtes.' : 'Vos tontines en un coup d’œil.'}</p></div></div>
       ${enCours.length ? `<section class="bilan" aria-label="Votre situation"><div class="chiffres"><div class="chiffre doit"><span>Vous devez verser</span><b>${eur(dois)}</b></div><div class="chiffre recoit"><span>On vous doit</span><b>${eur(recoit)}</b></div></div>
         <p class="quand">${IC.horloge}<span>${aVerser ? `Prochain versement : <b>${dans(aVerser.tour_jours)}</b> (${esc(aVerser.nom)})` : monTour ? `Votre tour arrive <b>${dans(monTour.mon_tour_jours)}</b> (${esc(monTour.nom)}) : ${eur(monTour.montant * monTour.nb_membres)}` : 'Rien à verser pour le moment.'}</span></p></section>` : ''}
@@ -312,7 +313,7 @@ const APP = {
   const EMOJIS = ['🎒', '🏖️', '🏠', '🎄', '🚗', '💍', '🎉', '🌱'];
   function pageTontine(d, d4) {   // d4 : ce qu'ajoute le 4e lot (null tant que sousou4.sql n'est pas installé)
     const t = d.tontine, M = d.moi, nomDe = id => { const m = d.membres.find(x => x.id === id); return m ? m.prenom + (id === M.id ? ' (vous)' : '') : 'Ancien membre'; };
-    const orga = M.role === 'organisateur', cagnotte = Number(t.cagnotte);
+    const orga = M.role === 'organisateur', cagnotte = Number(t.cagnotte), L13 = d4 && d4.l13 && APP.l13 ? APP.l13.rendu(d, d4.l13) : { haut: '', bas: '' }, nbT = t.statut === 'en_cours' || t.statut === 'terminee' ? d.tours.length : t.nb_membres;
     const tour = d.tours.find(x => x.statut === 'en_cours'), versesN = d.tours.filter(x => x.statut === 'verse').length;
     const v2 = !!d.v2, actif = t.statut === 'preparation' || t.statut === 'en_cours', monJ = M.mon_tour_jours;
     const decompte = v2 && t.statut === 'en_cours' && M.mon_tour != null ? (tour && tour.beneficiaire === M.id ? ''   // c'est déjà dit, en grand, par la carte du bénéficiaire
@@ -359,7 +360,7 @@ const APP = {
       corps = '<div class="avert"><b>Cette tontine a été annulée</b> avant son démarrage. Aucun argent n’est dû.</div>';
     } else {
       const cots = tour ? d.cotisations.filter(c => c.tour_id === tour.id) : [], conf = cots.filter(c => c.statut === 'confirmee').length, pct = cots.length ? Math.round(100 * conf / cots.length) : 0;
-      const maCot = tour && cots.find(c => c.membre === M.id), tousConf = tour && cots.length > 0 && conf === cots.length, aujourd = aujourdhui();
+      const maCot = tour && cots.find(c => c.membre === M.id), tousConf = tour && cots.length > 0 && cots.every(c => c.statut === 'confirmee' || c.statut === 'impayee'), potTour = cots.reduce((s, c) => s + (c.statut === 'impayee' ? 0 : Number(c.montant)), 0), aujourd = aujourdhui();
       const lignes = cots.map(c => {
         const m = d.membres.find(x => x.id === c.membre) || {}, soi = c.membre === M.id, benef = tour.beneficiaire === c.membre;
         const act = [], fb = v2 ? fiabilite(m) : '';
@@ -390,13 +391,13 @@ const APP = {
         ${v2 && tour && maCot && maCot.statut === 'en_retard' ? `<div class="avert avert-ko" role="alert"><b>Votre cotisation est en retard.</b> Versez ${eur(maCot.montant)} à ${esc(nomDe(tour.beneficiaire).replace(' (vous)', ''))}, puis appuyez sur « J’ai versé » ci-dessous : le groupe est prévenu.</div>`
           : v2 && tour && maCot && maCot.statut === 'a_payer' && tour.jours >= 0 && tour.jours <= 3 ? `<div class="avert"><b>Échéance ${dans(tour.jours)}.</b> Pensez à verser ${eur(maCot.montant)} à ${esc(nomDe(tour.beneficiaire).replace(' (vous)', ''))}, puis à le déclarer ici.</div>` : ''}
         ${tour ? `<section class="carte"><div class="pot-zone"><div class="pot" role="img" aria-label="Cagnotte remplie à ${pct} %"><i style="--p:${pct}%"></i></div>
-            <div class="pot-texte"><span class="muted petit">Cagnotte du tour ${tour.numero}</span><span class="gros-montant">${eur(cagnotte)}</span><span class="petit"><b>${conf}</b> part${conf > 1 ? 's' : ''} sur ${cots.length} confirmée${conf > 1 ? 's' : ''}</span></div></div></section>
-          <div class="beneficiaire ${tour.beneficiaire === M.id ? 'moi' : ''}"><span class="pastille" aria-hidden="true">${esc(ini(nomDe(tour.beneficiaire)))}</span><div><small>Tour ${tour.numero} sur ${t.nb_membres}</small><b>${tour.beneficiaire === M.id ? 'C’est votre tour !' : 'Cagnotte pour ' + esc(nomDe(tour.beneficiaire))}</b><small>Échéance : ${esc(jourLong(tour.echeance))}</small></div></div>` : ''}
+            <div class="pot-texte"><span class="muted petit">Cagnotte du tour ${tour.numero}</span><span class="gros-montant">${eur(potTour)}</span><span class="petit"><b>${conf}</b> part${conf > 1 ? 's' : ''} sur ${cots.length} confirmée${conf > 1 ? 's' : ''}</span></div></div></section>
+          <div class="beneficiaire ${tour.beneficiaire === M.id ? 'moi' : ''}"><span class="pastille" aria-hidden="true">${esc(ini(nomDe(tour.beneficiaire)))}</span><div><small>Tour ${tour.numero} sur ${nbT}</small><b>${tour.beneficiaire === M.id ? 'C’est votre tour !' : 'Cagnotte pour ' + esc(nomDe(tour.beneficiaire))}</b><small>Échéance : ${esc(jourLong(tour.echeance))}</small></div></div>` : ''}
         ${tour ? `<section class="carte"><h2>Où en est chacun ?</h2><ul class="membres-l" id="listeCotis">${lignes}</ul>
           ${v2 ? '<p class="muted petit" style="margin:10px 0 0">La ponctualité compte les cotisations de cette tontine seulement, et elle n’est visible que de ses membres : ce n’est ni une note ni un classement.</p>' : ''}
-          ${tousConf ? (M.id === tour.beneficiaire ? `<p style="margin:12px 0 0"><button class="btn btn-p btn-plein" data-act="verse" data-id="${tour.id}">J’ai reçu la cagnotte (${eur(cagnotte)})</button></p>` : `<p class="petit muted" style="margin-bottom:0">Tout est confirmé : on attend que ${esc(nomDe(tour.beneficiaire))} déclare avoir reçu la cagnotte.</p>`) : ''}</section>` : `<div class="avert fete-fin"><b><span aria-hidden="true">🎉</span> Tontine terminée.</b> Chaque membre a reçu son tour. Bravo au groupe !</div>`}
+          ${tousConf ? (M.id === tour.beneficiaire ? `<p style="margin:12px 0 0"><button class="btn btn-p btn-plein" data-act="verse" data-id="${tour.id}">J’ai reçu la cagnotte (${eur(potTour)})</button></p>` : `<p class="petit muted" style="margin-bottom:0">Tout est confirmé : on attend que ${esc(nomDe(tour.beneficiaire))} déclare avoir reçu la cagnotte.</p>`) : ''}</section>` : (d4?.l13?.arret_at ? `<div class="avert"><b>Le groupe a arrêté la tontine.</b> Les comptes sont faits : voyez <a href="#/dettes">Mes comptes</a>.</div>` : `<div class="avert fete-fin"><b><span aria-hidden="true">🎉</span> Tontine terminée.</b> Chaque membre a reçu son tour. Bravo au groupe !</div>`)}
         ${echanges}</div><div>
-        <section class="carte progres" style="--w:${Math.round(100 * versesN / t.nb_membres)}%"><h2>Le calendrier des tours</h2><div class="barre" role="img" aria-label="${versesN} tours versés sur ${t.nb_membres}"><i></i></div><small>${versesN} tour${versesN > 1 ? 's' : ''} versé${versesN > 1 ? 's' : ''} sur ${t.nb_membres}</small>
+        <section class="carte progres" style="--w:${Math.round(100 * versesN / Math.max(1, nbT))}%"><h2>Le calendrier des tours</h2><div class="barre" role="img" aria-label="${versesN} tours versés sur ${nbT}"><i></i></div><small>${versesN} tour${versesN > 1 ? 's' : ''} versé${versesN > 1 ? 's' : ''} sur ${nbT}</small>
           <ol class="frise" id="frise" aria-label="Ordre des tours">${d.tours.map(x => `<li class="${x.statut} ${x.beneficiaire === M.id ? 'moi' : ''}"${x.statut === 'en_cours' ? ' aria-current="step"' : ''}><span class="pt">${x.statut === 'verse' ? IC.coche : x.numero}</span><span class="f-nom">${esc(nomDe(x.beneficiaire).replace(' (vous)', ''))}</span><small>${esc(jour(x.echeance))}</small><span class="sr">${x.statut === 'verse' ? 'Versé' : x.statut === 'en_cours' ? 'En cours' : 'À venir'}</span></li>`).join('')}</ol>
           <p class="petit muted" style="margin:0">Ordre ${t.mode_ordre === 'tirage' ? 'tiré au sort' : 'choisi par l’organisateur'}, fixé au démarrage.</p></section>
         ${t.statut === 'en_cours' && monTour && echangeables.length > 1 && !enAttente.some(e => e.demandeur === M.id || e.cible === M.id) ? `<section class="carte"><details class="plus-options"><summary>Échanger mon tour (n° ${monTour.numero})</summary>
@@ -404,14 +405,14 @@ const APP = {
           <div class="f"><label>Avec qui ?<select id="echCible">${echangeables.filter(x => x.beneficiaire !== M.id).map(x => `<option value="${x.beneficiaire}">${esc(nomDe(x.beneficiaire))} : tour ${x.numero}, ${esc(jour(x.echeance))}</option>`).join('')}</select></label>
           <button class="btn btn-sec" data-act="ech-demande">Proposer l’échange</button></div></details></section>` : ''}
         ${hist}${fil}
-        <section class="carte petit muted">Rappel : l’argent passe directement entre les membres, jamais par Sousou. Vous restez engagé jusqu’au dernier tour, même après avoir reçu la cagnotte. <a href="#/aide">Voir les règles et les risques</a>.</section></div></div>`;
+        <section class="carte petit muted">Rappel : l’argent passe directement entre les membres, jamais par Sousou. Vous restez engagé jusqu’au dernier tour, même après avoir reçu la cagnotte. Un imprévu se règle avec le groupe. <a href="#/aide">Voir les règles et les risques</a>.</section></div></div>`;
     }
     let lot4 = '';
     if (d4 && t.statut === 'terminee') {
       const s = d4.suite;
       lot4 = s ? `<section class="carte carte-suite"><h2>La suite : « ${esc(t.nom)} » recommence</h2><p class="petit muted" style="margin:0">${s.inscrits} place${s.inscrits > 1 ? 's' : ''} prise${s.inscrits > 1 ? 's' : ''} sur ${s.nb_membres} · début le ${esc(jourLong(s.debut))}${s.statut === 'en_cours' ? ' · en cours' : ''}</p>
           <p style="margin:12px 0 0">${s.membre ? `<a class="btn btn-p btn-plein" href="#/t/${esc(s.id)}">Ouvrir la nouvelle tontine</a>` : s.statut === 'preparation' ? `<a class="btn btn-p btn-plein" href="#/rejoindre?code=${esc(s.code)}">Je suis partant(e) : rejoindre</a>` : ''}</p></section>`
-        : orga ? `<section class="carte carte-suite"><div class="avert" style="margin:0 0 12px"><b>« ${esc(t.nom)} » est terminée.</b> ${t.nb_membres} tours sur ${t.nb_membres} : tout le monde a reçu sa cagnotte.</div><h2>On recommence ?</h2>
+        : orga ? `<section class="carte carte-suite"><div class="avert" style="margin:0 0 12px"><b>« ${esc(t.nom)} » est terminée.</b> ${d4.l13?.arret_at ? 'Le groupe l’a arrêtée avant la fin.' : `${nbT} tours sur ${nbT} : tout le monde a reçu sa cagnotte.`}</div><h2>On recommence ?</h2>
           <ul class="recap-l"><li><span>Mêmes membres</span><b>${d.membres.length}, invités à confirmer</b></li><li><span>Cotisation</span><b>${eur(t.montant)} ${t.periodicite === 'mensuelle' ? 'chaque mois' : 'chaque semaine'}</b></li><li><span>Ordre des tours</span><b>Nouveau, au démarrage</b></li></ul>
           <div class="f"><label>Date du premier tour<input class="champ" id="renDebut" type="date" min="${aujourdhui()}" value="${dansJours(7)}"></label></div>
           <p class="petit muted">Chaque membre reçoit une invitation et confirme en rejoignant : personne n’est inscrit d’office.</p>
@@ -463,20 +464,21 @@ const APP = {
     }
     const cote = `${t.statut === 'terminee' ? lot4 : ''}${objBas ? '' : objectif}${t.statut === 'en_cours' ? rempl + lot4 : ''}`;
     const raccourcis = t.statut !== 'en_cours' ? '' : `<nav class="vers" aria-label="Aller à">${[['#listeCotis', 'Le tour'], ['.progres', 'Calendrier'], ['.fil', 'Messages'], ['.carte-eng', 'Engagement'], ['.docs-t', 'Documents']].map(([s, n]) => `<button type="button" data-vers="${s}">${n}</button>`).join('')}</nav>`;
-    return `<div class="wrap sou pg-t">${entete}${raccourcis}${L9.haut}${regl && !(d4.reg.moi) ? regl : ''}${agirHaut}${cote.trim() ? `<div class="cote">${cote}</div>` : ''}${corps}${objBas ? `<div class="cote cote-bas">${objectif}</div>` : ''}${regl && d4.reg.moi ? regl : ''}${L9.bas}</div>`;
+    return `<div class="wrap sou pg-t">${entete}${raccourcis}${L13.haut}${L9.haut}${regl && !(d4.reg.moi) ? regl : ''}${agirHaut}${cote.trim() ? `<div class="cote">${cote}</div>` : ''}${corps}${objBas ? `<div class="cote cote-bas">${objectif}</div>` : ''}${regl && d4.reg.moi ? regl : ''}${L13.bas}${L9.bas}</div>`;
   }
 
   async function tontine(id) {
     if (!exigeCompte()) return;
     attente();
     const M_ID = () => d.moi.id;
-    const avec4 = await lot4Pret(), avec6 = await lot6Pret(), avec7 = await lot7Pret(), avec8 = await lot8Pret(), avec9 = !!APP.l9 && await lot9Pret();
-    const lire4 = () => avec4 ? Promise.all([q(sb.rpc('sou_detail4', { t_id: id })), avec8 ? q(sb.rpc('sou_reglement_etat', { t_id: id })).catch(() => null) : null, avec9 ? q(sb.rpc('sou_detail9', { t_id: id })).catch(() => null) : null]).then(([x, r, n]) => x && Object.assign(x, { lot6: avec6, lot7: avec7, reg: r, l9: n })).catch(() => null) : Promise.resolve(null);
+    const avec4 = await lot4Pret(), avec6 = await lot6Pret(), avec7 = await lot7Pret(), avec8 = await lot8Pret(), avec9 = !!APP.l9 && await lot9Pret(), avec13 = !!APP.l13 && await APP.l13.actif();
+    const lire13 = () => avec13 ? q(sb.rpc('sou_detail13', { t_id: id })).catch(() => null) : Promise.resolve(null);
+    const lire4 = () => avec4 ? Promise.all([q(sb.rpc('sou_detail4', { t_id: id })), avec8 ? q(sb.rpc('sou_reglement_etat', { t_id: id })).catch(() => null) : null, avec9 ? q(sb.rpc('sou_detail9', { t_id: id })).catch(() => null) : null, lire13()]).then(([x, r, n, z]) => x && Object.assign(x, { lot6: avec6, lot7: avec7, reg: r, l9: n, l13: z })).catch(() => null) : Promise.resolve(null);
     let [d, d4] = await Promise.all([q(sb.rpc('sou_detail', { t_id: id })), lire4()]);
     let emoji = '';
     const dessiner = (x, garder = true) => {
       const m0 = $('#msgTexte'), brouillon = garder && m0 ? m0.value : '';   // un message en cours d'écriture survit au rafraîchissement
-      instantane = JSON.stringify([x, d4 && d4.l9 || null]); d = x; emoji = x.tontine.objectif_emoji || ''; vue(pageTontine(x, d4)); lier(); if (APP.l11) APP.l11.tontine(id);   // lot 11 : à qui verser, combien, quel motif
+      instantane = JSON.stringify([x, d4 && d4.l9 || null, d4 && d4.l13 || null]); d = x; emoji = x.tontine.objectif_emoji || ''; vue(pageTontine(x, d4)); lier(); if (APP.l11) APP.l11.tontine(id);   // lot 11 : à qui verser, combien, quel motif
       const m1 = $('#msgTexte'); if (m1 && brouillon) m1.value = brouillon;
       const fil = $('.msgs'); if (fil) fil.scrollTop = fil.scrollHeight;
       const fr = $('#frise'), cur = fr && fr.querySelector('.en_cours'); if (cur) fr.scrollLeft = cur.offsetLeft - fr.clientWidth / 2 + cur.offsetWidth / 2;
@@ -491,6 +493,7 @@ const APP = {
       a.onchange = e => { if (e.target.name === 'mode') { const ol = $('#ordreL'); ol.hidden = e.target.value !== 'choisi'; dessinerOrdre(); } };
       a.onclick = async e => {
         if (e.target.closest('[data-act^="l9-"]') && d4 && d4.l9) { await APP.l9.agir(e, { d, l9: d4.l9, recharger }); return; }   // lot 9 (sousou9.js)
+        if (e.target.closest('[data-act^="l13-"]') && d4 && d4.l13) { await APP.l13.agir(e, { d, l13: d4.l13, recharger, remplacable: d4.remplacables.includes(d.moi.id) }); return; }   // lot 13 (sousou13.js)
         const em = e.target.closest('[data-emoji]');
         if (em) { emoji = emoji === em.dataset.emoji ? '' : em.dataset.emoji; a.querySelectorAll('[data-emoji]').forEach(x => { const on = x.dataset.emoji === emoji; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', String(on)); }); return; }
         const o = e.target.closest('[data-ord]');
@@ -564,9 +567,9 @@ const APP = {
       if (document.hidden || enSaisie()) return;
       if (document.querySelector('dialog[open]')) return;   // une fenêtre est ouverte : on ne touche à rien
       try {
-        const x = await q(sb.rpc('sou_detail', { t_id: id })), n9 = avec9 ? await q(sb.rpc('sou_detail9', { t_id: id })).catch(() => null) : null;
-        if (JSON.stringify([x, n9]) === instantane || $('#app [data-sur]')) return;
-        if (avec9 && d4 && n9) d4.l9 = n9;
+        const x = await q(sb.rpc('sou_detail', { t_id: id })), n9 = avec9 ? await q(sb.rpc('sou_detail9', { t_id: id })).catch(() => null) : null, n13 = await lire13();
+        if (JSON.stringify([x, n9, n13]) === instantane || $('#app [data-sur]')) return;
+        if (avec9 && d4 && n9) d4.l9 = n9; if (d4 && n13) d4.l13 = n13;
         // on garde ouverts les volets ouverts et la position de la page
         const ouverts = [...document.querySelectorAll('#app details')].map((el, i) => el.open ? (el.querySelector('summary')?.textContent.trim() || '#' + i) : null).filter(Boolean);
         const y = window.scrollY;
@@ -600,7 +603,7 @@ const APP = {
     const tout = det.flatMap((d, i) => { const x = enC[i], parts = Number(x.mes_parts) || 1, M = d.moi.id;
       return d.tours.filter(y => y.statut !== 'verse').map(y => {
         const recoit = y.beneficiaire === M, c = d.cotisations.find(z => z.tour_id === y.id && z.membre === M);
-        return { id: y.id, t: x.id, nom: x.nom, emoji: x.objectif_emoji, date: y.echeance, jours: y.jours, numero: y.numero, sur: x.nb_membres, recoit, qui: d.membres.find(m => m.id === y.beneficiaire)?.prenom || 'Ancien membre',
+        return { id: y.id, t: x.id, nom: x.nom, emoji: x.objectif_emoji, date: y.echeance, jours: y.jours, numero: y.numero, sur: d.tours.length, recoit, qui: d.membres.find(m => m.id === y.beneficiaire)?.prenom || 'Ancien membre',
           montant: recoit ? Number(d.tontine.cagnotte) : c ? Number(c.montant) : Number(d.tontine.montant) * parts, etat: recoit ? '' : c ? c.statut : '' };
       }); }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.numero - b.numero);
     const reste = tout.filter(x => !(x.etat === 'confirmee' || x.etat === 'declaree') || x.recoit), proche = reste.filter(x => !x.recoit && x.jours <= 30), monTour = tout.find(x => x.recoit);
@@ -697,7 +700,7 @@ const APP = {
           : sb.rpc('sou_creer', { nom_c: e.nom.trim(), montant_c: e.montant, periodicite_c: e.per, nb_c: e.nb, debut_c: e.debut }));
         if (avec && e.objectif.trim()) { try { await q(sb.rpc('sou_objectif', { t_id: id, texte_o: e.objectif, emoji_o: e.emo || null })); } catch (x) { /* l'objectif se refait depuis la page de la tontine */ } }
         oublier(''); toast('Tontine créée ! Invitez maintenant vos proches.'); aller('#/t/' + id); }
-      catch (err) { toast(erreur(err), true); if (APP.l11) APP.l11.limite(erreur(err)); n.disabled = false; }
+      catch (err) { toast(erreur(err), true); n.disabled = false; }
     };
   }
 
@@ -762,12 +765,13 @@ const APP = {
         <p><b>Exemple : 3 amis, 100 € par mois.</b> Au mois 1, Marie reçoit 300 € ; au mois 2, Kévin ; au mois 3, Léa. Chacun a versé 300 € et reçu 300 € : personne ne gagne ni ne perd d’argent, mais chacun reçoit une grosse somme d’un coup, une fois.</p></section>
       <section class="carte"><h2>Ce que fait Sousou</h2><ul><li>Il fixe l’ordre des tours (tirage au sort ou choix de l’organisateur), puis ne le change plus.</li><li>Il suit qui a déclaré, qui est confirmé, qui est en retard.</li><li>Il prévient chacun à chaque étape.</li></ul>
         <p><b>Sousou n’encaisse ni ne garde l’argent.</b> Chacun verse directement au bénéficiaire du tour (virement, espèces…) puis le déclare dans l’appli. Le bénéficiaire confirme la réception.</p></section>
-      <section class="carte"><h2>Les règles</h2><ul><li>De 2 à 30 membres, cotisation de 10 à 2 000 €.</li><li>On peut quitter ou annuler tant que la tontine n’a pas démarré. Ensuite, chacun reste engagé jusqu’au dernier tour.</li><li>Un échange de tour demande l’accord de l’organisateur et des deux membres.</li><li>L’organisateur peut marquer un retard après l’échéance.</li><li>Si vous déclarez un versement par erreur, vous pouvez le retirer ; si le bénéficiaire n’a rien reçu, il peut refuser la déclaration.</li><li>Avant le démarrage, l’organisateur peut changer le nom et la date du premier tour, et retirer une personne entrée par erreur.</li></ul></section>
+      <section class="carte"><h2>Les règles</h2><ul><li>De 2 à 30 membres, cotisation de 10 à 2 000 €.</li><li>On peut quitter ou annuler tant que la tontine n’a pas démarré. Ensuite, chacun est engagé jusqu’au dernier tour : un départ se décide avec le groupe.</li><li>Un échange de tour demande l’accord de l’organisateur et des deux membres.</li><li>L’organisateur peut marquer un retard après l’échéance.</li><li>Si vous déclarez un versement par erreur, vous pouvez le retirer ; si le bénéficiaire n’a rien reçu, il peut refuser la déclaration.</li><li>Avant le démarrage, l’organisateur peut changer le nom et la date du premier tour, et retirer une personne entrée par erreur.</li></ul></section>
       ${avec ? `<section class="carte"><h2>Rappels, retards et ponctualité</h2><ul><li>Quelques jours avant l’échéance, Sousou vous rappelle dans l’onglet Avis ce que vous devez verser.</li><li>Une cotisation non déclarée après l’échéance passe « en retard » toute seule, et l’organisateur est prévenu. Il peut relancer le membre sur WhatsApp d’un seul geste.</li><li>La ponctualité d’un membre (cotisations à l’heure, retards) n’est visible que des membres de la même tontine. Ce n’est pas une note.</li></ul></section>` : ''}
       <section class="carte"><h2>Essayer sans risque</h2><p>Pour découvrir, créez une tontine de 2 ou 3 proches avec la cotisation minimale (10 €) : tant que vous ne l’avez pas démarrée, vous pouvez l’annuler sans rien devoir à personne. Sousou ne prélève jamais d’argent : les virements, c’est vous qui les faites, entre vous.</p>
         <p class="muted petit">Astuce : le bouton « Texte plus grand » (sur l’accueil et dans le profil) agrandit tout l’écran ; « Contraste renforcé » épaissit les contours.</p></section>
       <div class="avert"><b>Les risques, sans détour.</b> Si un membre ne verse plus après avoir reçu la cagnotte, le groupe perd cet argent : Sousou ne peut ni le rembourser ni le récupérer. Ce n’est ni un placement ni un crédit, et rien n’est garanti. Ne rejoignez que des personnes de confiance et ne cotisez que ce que vous pouvez vous permettre de perdre.</div>
       <p class="petit"><a href="cgu.html">Conditions d’utilisation et risques</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="#/verifier">Vérifier une attestation (banques)</a></p></div>`);
+    if (APP.l13) APP.l13.aide();
   }
   // « Mes données » : export et suppression du compte (RGPD). sp = ce que dit sou_suppression_possible()
   const donneesPerso = sp => {
@@ -799,7 +803,7 @@ const APP = {
       if (b.dataset.act === 'export') {   // export JSON de mes données : la base ne renvoie que celles de auth.uid()
         b.disabled = true;
         try {
-          const j0 = await q(sb.rpc('sou_mes_donnees')), j = APP.l11 ? await APP.l11.donnees(j0) : j0, u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), a = document.createElement('a');
+          const j0 = await q(sb.rpc('sou_mes_donnees')), j1 = APP.l11 ? await APP.l11.donnees(j0) : j0, j = APP.l13 ? await APP.l13.donnees(j1) : j1, u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), a = document.createElement('a');
           a.href = u; a.download = 'mes-donnees-sousou-' + aujourdhui() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Fichier téléchargé.');
         } catch (err) { toast(erreur(err), true); }
         b.disabled = false;
@@ -839,10 +843,10 @@ const APP = {
     attente();
     const avec8 = await lot8Pret();
     const [d, h, mes, jr] = await Promise.all([q(sb.rpc('sou_detail', { t_id: id })), q(sb.rpc('sou_historique', { t_id: id })), q(sb.rpc('sou_mes_cotisations', { t_id: id })), avec8 ? q(sb.rpc('sou_journal', { t_id: id })).catch(() => []) : []]);
-    const t = d.tontine, nomDe = i => (d.membres.find(x => x.id === i) || {}).prenom || '?', versesN = d.tours.filter(x => x.statut === 'verse').length;
+    const t = d.tontine, nomDe = i => (d.membres.find(x => x.id === i) || {}).prenom || 'Ancien membre', versesN = d.tours.filter(x => x.statut === 'verse').length;
     vue(`<div class="wrap sou recap"><div class="no-print"><a href="#/t/${t.id}">‹ Retour à la tontine</a></div>
       <section class="carte"><h1>${t.objectif_emoji ? `<span aria-hidden="true">${esc(t.objectif_emoji)}</span> ` : ''}${esc(t.nom)}</h1>
-        <p class="muted" style="margin:4px 0 0">Récapitulatif au ${esc(jourLong(t.aujourdhui))} · ${t.nb_membres} membres × ${eur(t.montant)} = ${eur(t.cagnotte)} par tour · ${versesN} tour${versesN > 1 ? 's' : ''} versé${versesN > 1 ? 's' : ''} sur ${t.nb_membres}${t.objectif ? ' · Objectif : ' + esc(t.objectif) : ''}</p>
+        <p class="muted" style="margin:4px 0 0">Récapitulatif au ${esc(jourLong(t.aujourdhui))} · ${t.nb_membres} membres × ${eur(t.montant)} = ${eur(t.cagnotte)} par tour · ${versesN} tour${versesN > 1 ? 's' : ''} versé${versesN > 1 ? 's' : ''} sur ${d.tours.length || t.nb_membres}${t.objectif ? ' · Objectif : ' + esc(t.objectif) : ''}</p>
         <p class="actions-r no-print"><button class="btn btn-p" data-act="imprimer">Imprimer ou enregistrer en PDF</button><button class="btn btn-sec" data-act="csv">Télécharger mes cotisations (CSV)</button></p></section>
       <section class="carte"><h2>Les tours</h2><table class="tab-r"><thead><tr><th>Tour</th><th>Bénéficiaire</th><th>Échéance</th><th>État</th></tr></thead><tbody>${d.tours.map(x => `<tr><td>${x.numero}</td><td>${esc(nomDe(x.beneficiaire))}</td><td>${esc(jjmmaaaa(x.echeance + 'T12:00:00'))}</td><td>${x.statut === 'verse' ? 'Versé' : x.statut === 'en_cours' ? 'En cours' : 'À venir'}</td></tr>`).join('')}</tbody></table></section>
       <section class="carte"><h2>Le groupe</h2><table class="tab-r"><thead><tr><th>Membre</th><th>À l’heure</th><th>En retard</th></tr></thead><tbody>${d.membres.map(m => `<tr><td>${esc(m.prenom)}</td><td>${m.fiab ? m.fiab.a_l_heure : 0}</td><td>${m.fiab ? m.fiab.retards : 0}</td></tr>`).join('')}</tbody></table>
