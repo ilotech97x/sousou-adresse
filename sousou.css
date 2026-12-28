@@ -297,10 +297,10 @@ img{max-width:100%;height:auto}
   --or:#E0A526;--or-doux:#FFF3D6;--or-texte:#8A5A00;--soleil-doux:#FFF3D6;--attention:#8A5A00;--hero-a:#1F7A4D;--hero-b:#0F4D2E;
   --ombre-1:0 1px 2px rgba(20,40,29,.07),0 2px 8px rgba(20,40,29,.05);--ombre-2:0 8px 24px rgba(20,40,29,.14);--r-carte:20px}
 @media (prefers-color-scheme:dark){html:not([data-theme=clair]){--marque:#4FBF86;--action:#2E9E66;--action-survol:#58C98E;--action-doux:#16352A;--lagon:#4FBF86;--lagon-fonce:#58C98E;--lagon-doux:#16352A;
-  --encre:#EAF3EC;--texte-2:#A9BFB1;--bord-champ:#5F7A6B;--ligne:#25392F;--fond:#0E1913;--surface:#15241C;--doux-fond:#1B2D23;
+  --sur-encre:#0E1913;--encre:#EAF3EC;--texte-2:#A9BFB1;--bord-champ:#5F7A6B;--ligne:#25392F;--fond:#0E1913;--surface:#15241C;--doux-fond:#1B2D23;
   --or:#E0A526;--or-doux:#3A2E10;--or-texte:#F2C14E;--soleil-doux:#3A2E10;--attention:#F2C14E;--erreur:#FF8A7D;--erreur-doux:#3D1A17;--hero-a:#1B6B45;--hero-b:#0F3D29;color-scheme:dark}}
 html[data-theme=sombre]{--marque:#4FBF86;--action:#2E9E66;--action-survol:#58C98E;--action-doux:#16352A;--lagon:#4FBF86;--lagon-fonce:#58C98E;--lagon-doux:#16352A;
-  --encre:#EAF3EC;--texte-2:#A9BFB1;--bord-champ:#5F7A6B;--ligne:#25392F;--fond:#0E1913;--surface:#15241C;--doux-fond:#1B2D23;
+  --sur-encre:#0E1913;--encre:#EAF3EC;--texte-2:#A9BFB1;--bord-champ:#5F7A6B;--ligne:#25392F;--fond:#0E1913;--surface:#15241C;--doux-fond:#1B2D23;
   --or:#E0A526;--or-doux:#3A2E10;--or-texte:#F2C14E;--soleil-doux:#3A2E10;--attention:#F2C14E;--erreur:#FF8A7D;--erreur-doux:#3D1A17;--hero-a:#1B6B45;--hero-b:#0F3D29;color-scheme:dark}
 html[data-theme=sombre] .btn-p,html[data-theme=sombre] .btn-ok{color:#06140D}
 @media (prefers-color-scheme:dark){html:not([data-theme=clair]) .btn-p,html:not([data-theme=clair]) .btn-ok{color:#06140D}}
@@ -678,3 +678,5 @@ html,body{overflow-x:hidden}
 .cpt-sim{list-style:none;margin:8px 0;padding:0}.cpt-sim li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-top:1px solid var(--ligne)}.cpt-sim li:first-child{border-top:0}.cpt-sim small{grid-column:1/-1;color:var(--texte-2)}.cpt-sim li.moi span{font-weight:800}
 .dette .btn+details,.dette details+.btn{margin-top:10px}.dette.ko{border-color:var(--erreur)}.dette-t{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dette-t>div{min-width:0}.dette-t b,.dette-t small{display:block;overflow-wrap:anywhere}.dette-t small{color:var(--texte-2)}.dette-t strong{font:600 24px/1.1 var(--logo);white-space:nowrap}
 #aide13 h3{font:700 16px/1.3 var(--police);margin:14px 0 4px}#aide13 p{margin:0}
+/* 28/12 : en sombre, --encre devient clair ; les messages étaient blanc sur vert pâle */
+.toast{color:var(--sur-encre,#fff)}
